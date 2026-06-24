@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>录制台 · 泛读与中考英语</title>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{--panel:#14161c;--panel2:#0c0d11;--line:rgba(255,255,255,.1);--ink:#f5f5f0;--gold:#F2D160;--coral:#E85D4E;--lime:#C4D94E}
+  html,body{height:100%;background:#06070a;color:var(--ink);font-family:'Space Grotesk','Noto Sans SC',system-ui,sans-serif;overflow:hidden}
+  .app{display:flex;height:100%}
+
+  /* ── 左：录制画布（Camtasia 框这块）── */
+  .stage-wrap{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;position:relative;background:
+    repeating-conic-gradient(#0c0d11 0% 25%, #090a0e 0% 50%) 50%/28px 28px;}
+  .stage-wrap .hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.04em;color:rgba(255,255,255,.45);white-space:nowrap}
+  .stage{position:relative;transform-origin:center center;box-shadow:0 0 0 9999px rgba(0,0,0,.0);outline:2px solid var(--lime);outline-offset:0}
+  .stage iframe{display:block;border:0;background:#F5F5F0}
+  /* 四角裁切标记，帮 Camtasia 对齐 */
+  .crop{position:absolute;width:18px;height:18px;border:3px solid var(--lime);pointer-events:none}
+  .crop.tl{left:-3px;top:-3px;border-right:0;border-bottom:0}
+  .crop.tr{right:-3px;top:-3px;border-left:0;border-bottom:0}
+  .crop.bl{left:-3px;bottom:-3px;border-right:0;border-top:0}
+  .crop.br{right:-3px;bottom:-3px;border-left:0;border-top:0}
+  .sizetag{position:absolute;left:-3px;bottom:-26px;font-size:11px;color:var(--lime);letter-spacing:.05em;font-variant-numeric:tabular-nums}
+
+  /* ── 右：控制台 ── */
+  .console{width:380px;flex:0 0 380px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+  .c-head{padding:14px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .c-head .row{display:flex;align-items:center;gap:8px}
+  .c-head .ttl{font-weight:700;color:var(--gold);font-size:14px;letter-spacing:.02em}
+  .c-head .pos{margin-left:auto;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.08);padding:3px 10px;border-radius:8px}
+  .nav{display:flex;gap:8px;margin-top:12px}
+  .nav button{flex:1;appearance:none;border:0;background:rgba(255,255,255,.1);color:var(--ink);height:46px;border-radius:10px;cursor:pointer;font-size:18px;font-weight:700;transition:background .15s}
+  .nav button:hover{background:rgba(255,255,255,.22)}
+  .nav button:active{transform:translateY(1px)}
+
+  .opts{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:rgba(255,255,255,.6)}
+  .opts label{display:flex;align-items:center;gap:6px}
+  .opts select{appearance:none;background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}
+
+  /* 提词器控制条 */
+  .tp-ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .tp-ctrls button{appearance:none;border:0;background:rgba(255,255,255,.1);color:var(--ink);min-width:32px;height:32px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+  .tp-ctrls button:hover{background:rgba(255,255,255,.24)}
+  .tp-ctrls button.on{background:var(--lime);color:#1a1a1a}
+  .tp-ctrls .sp{font-size:12px;opacity:.8;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+  .tp-ctrls .lbl{font-size:11px;opacity:.5;margin-left:auto}
+
+  /* 提词器正文 */
+  .tp-body{flex:1;overflow-y:auto;padding:20px 22px 60vh;scroll-behavior:smooth}
+  .tp-body::-webkit-scrollbar{width:8px}
+  .tp-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:8px}
+  .tp-content{font-size:24px;line-height:1.95}
+  .tp-content.mir{transform:scaleX(-1)}
+  .para{opacity:.32;transition:opacity .3s;margin:0 0 1em;padding-left:12px;border-left:4px solid transparent;cursor:pointer}
+  .para.cur{opacity:1;border-left-color:var(--gold)}
+  .para .no{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;margin-right:10px;border-radius:999px;background:var(--gold);color:#1a1a1a;font-size:13px;font-weight:700;vertical-align:2px}
+  .empty{opacity:.4;font-size:14px;padding:30px 4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="hint">🎬 用 Camtasia「自定义区域 / Custom region」框住下面这个绿框录制</div>
+    <div class="stage" id="stage">
+      <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+      <span class="sizetag" id="sizetag"></span>
+      <iframe id="deck" src="泛读与中考英语.html" allow="autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="c-head">
+      <div class="row">
+        <span class="ttl">🎙 录制台</span>
+        <span class="pos" id="pos">– / –</span>
+      </div>
+      <div class="nav">
+        <button id="prev" title="上一页（←）">◀</button>
+        <button id="next" title="下一页（→ / 空格）">▶</button>
+      </div>
+    </div>
+
+    <div class="opts">
+      <label>画布
+        <select id="canvas">
+          <option value="fit">适应窗口（16:9）</option>
+          <option value="1280">固定 1280×720</option>
+          <option value="1920">固定 1920×1080</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tp-ctrls">
+      <button id="play" title="自动滚动 播放/暂停">▶ 滚动</button>
+      <button data-a="sd" title="减速">−</button><span class="sp" id="spd">1.0×</span><button data-a="su" title="加速">+</button>
+      <button data-a="fd" title="字号−">A−</button><button data-a="fu" title="字号+">A+</button>
+      <button data-a="mir" title="镜像（外接提词器用）">镜像</button>
+      <span class="lbl">提词器</span>
+    </div>
+
+    <div class="tp-body" id="tpbody">
+      <div class="tp-content" id="tpcontent"><div class="empty">正在读取讲稿…<br>若一直为空，请确认本页与「泛读与中考英语.html」在同一文件夹。</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var deck = document.getElementById('deck');
+  var stage = document.getElementById('stage');
+  var stageWrap = document.querySelector('.stage-wrap');
+  var sizetag = document.getElementById('sizetag');
+  var posEl = document.getElementById('pos');
+  var content = document.getElementById('tpcontent');
+  var body = document.getElementById('tpbody');
+  var canvasSel = document.getElementById('canvas');
+
+  var DATA = [], total = 0, curN = 1, paras = [];
+  var playing = false, speed = 1, BASE = 38, last = 0;
+
+  // ── 与 deck（iframe）通信 ──
+  function sendDeck(action){ try { deck.contentWindow.postMessage({ tp:true, action:action }, '*'); } catch(e){} }
+  function hello(){ try { deck.contentWindow.postMessage({ fromConsole:'hello' }, '*'); } catch(e){} }
+  deck.addEventListener('load', function(){ hello(); setTimeout(hello, 300); });
+
+  window.addEventListener('message', function(e){
+    var d = e.data; if (!d) return;
+    if (d.deckData){ DATA = d.deckData || []; total = d.total || DATA.length; render(); }
+    if (d.deckSlide){ curN = d.deckSlide; if (d.total) total = d.total; show(curN); }
+  });
+
+  // ── 渲染讲稿 ──
+  function render(){
+    content.innerHTML = '';
+    if (!DATA.length){ content.innerHTML = '<div class="empty">本套幻灯片没有讲稿数据。</div>'; return; }
+    DATA.forEach(function(t,i){
+      var p = document.createElement('p');
+      p.className = 'para'; p.dataset.s = String(i+1);
+      p.innerHTML = '<span class="no">'+(i+1)+'</span>'+t;
+      p.addEventListener('click', function(){ goto(i+1); });
+      content.appendChild(p);
+    });
+    paras = [].slice.call(content.querySelectorAll('.para'));
+    show(curN);
+  }
+  function show(n){
+    posEl.textContent = n + ' / ' + (total || '–');
+    paras.forEach(function(p){ p.classList.toggle('cur', p.dataset.s === String(n)); });
+    var c = paras[n-1];
+    if (c){ var top = body.scrollTop + (c.getBoundingClientRect().top - body.getBoundingClientRect().top) - 24;
+      body.scrollTo({ top: Math.max(0, top), behavior: playing ? 'auto' : 'smooth' }); }
+  }
+
+  // ── 翻页：发给 deck；deck 会回送 deckSlide，提词器随之高亮 ──
+  function goto(n){ var diff = n - curN; var step = diff > 0 ? 'next' : 'prev';
+    for (var i=0;i<Math.abs(diff);i++) sendDeck(step); }
+  document.getElementById('prev').addEventListener('click', function(){ sendDeck('prev'); this.blur(); });
+  document.getElementById('next').addEventListener('click', function(){ sendDeck('next'); this.blur(); });
+  window.addEventListener('keydown', function(e){
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))) return;
+    if (e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown'){ e.preventDefault(); sendDeck('next'); }
+    else if (e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); sendDeck('prev'); }
+  });
+
+  // ── 提词器自动滚动 ──
+  function loop(ts){ if (playing){ body.scrollTop += BASE*speed*(ts-last)/1000; } last = ts; requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  var playBtn = document.getElementById('play');
+  playBtn.addEventListener('click', function(){ playing = !playing; this.classList.toggle('on', playing);
+    this.textContent = playing ? '⏸ 滚动' : '▶ 滚动'; this.blur(); });
+  document.querySelector('.tp-ctrls').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b || !b.dataset.a) return; var a = b.dataset.a;
+    if (a==='su') speed = Math.min(4, Math.round((speed+0.2)*10)/10);
+    else if (a==='sd') speed = Math.max(0.2, Math.round((speed-0.2)*10)/10);
+    else if (a==='fu') content.style.fontSize = (parseFloat(getComputedStyle(content).fontSize)+2)+'px';
+    else if (a==='fd') content.style.fontSize = Math.max(14, parseFloat(getComputedStyle(content).fontSize)-2)+'px';
+    else if (a==='mir') content.classList.toggle('mir');
+    document.getElementById('spd').textContent = speed.toFixed(1)+'×'; b.blur();
+  });
+
+  // ── 画布尺寸 / 缩放 ──
+  var mode = 'fit', DESIGN = { w:1280, h:720 };
+  function layout(){
+    var availW = stageWrap.clientWidth - 48, availH = stageWrap.clientHeight - 64;
+    deck.style.width = DESIGN.w + 'px'; deck.style.height = DESIGN.h + 'px';
+    var s = 1;
+    if (mode === 'fit') s = Math.min(availW/DESIGN.w, availH/DESIGN.h);
+    else s = Math.min(1, availW/DESIGN.w, availH/DESIGN.h);   // 固定模式：放不下才缩，避免溢出
+    stage.style.width = DESIGN.w + 'px'; stage.style.height = DESIGN.h + 'px';
+    stage.style.transform = 'scale(' + s + ')';
+    var onW = Math.round(DESIGN.w * s), onH = Math.round(DESIGN.h * s);
+    sizetag.textContent = (mode==='fit' ? '画布 ' : '设计 ') + DESIGN.w + '×' + DESIGN.h +
+      '　|　屏上 ' + onW + '×' + onH + ' px（框这块）';
+  }
+  canvasSel.addEventListener('change', function(){
+    if (this.value === 'fit'){ mode='fit'; DESIGN={w:1280,h:720}; }
+    else if (this.value === '1280'){ mode='fix'; DESIGN={w:1280,h:720}; }
+    else { mode='fix'; DESIGN={w:1920,h:1080}; }
+    layout();
+  });
+  window.addEventListener('resize', layout);
+  layout();
+})();
+</script>
+</body>
+</html>

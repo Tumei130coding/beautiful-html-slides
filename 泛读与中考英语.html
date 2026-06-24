@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课本刷题都做了，为什么考试还是不行？ — Capsule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --bg:#F5F5F0; --fg:#1A1A1A;
+    --coral:#E85D4E; --lime:#C4D94E; --lavender:#C5B5E0; --sky:#8BB4F7;
+    --violet:#A06CE8; --yellow:#F2D160; --peach:#F5B895; --mint:#A8E6CF;
+    --outline:#1E1E1E; --shadow:rgba(26,26,26,0.08);
+    --font-display:'Bodoni Moda','Noto Serif SC',serif;
+    --font-body:'Space Grotesk','Noto Sans SC',sans-serif;
+  }
+
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:var(--font-body); color:var(--fg); }
+
+  .grain-overlay {
+    position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:0.04; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat:repeat; background-size:200px 200px;
+  }
+
+  .presentation { width:100%; height:100%; position:relative; }
+  .slide {
+    position:absolute; inset:0; width:100%; height:100%;
+    display:flex; flex-direction:column; padding:3rem 4rem; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity 0.6s cubic-bezier(0.4,0,0.2,1); overflow:hidden;
+  }
+  .slide.active { opacity:1; pointer-events:all; }
+
+  .pill {
+    display:inline-flex; align-items:center; justify-content:center; border-radius:9999px;
+    border:2px solid var(--outline); font-family:var(--font-body); font-weight:500; letter-spacing:0.02em; white-space:nowrap;
+  }
+  .pill-coral{background:var(--coral)} .pill-lime{background:var(--lime)} .pill-lavender{background:var(--lavender)}
+  .pill-sky{background:var(--sky)} .pill-violet{background:var(--violet)} .pill-yellow{background:var(--yellow)}
+  .pill-peach{background:var(--peach)} .pill-mint{background:var(--mint)} .pill-white{background:#fff}
+
+  /* nav */
+  .nav-dots{position:fixed;right:1.6rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0.5rem;z-index:100}
+  .nav-dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--outline);background:transparent;cursor:pointer;transition:all 0.3s ease}
+  .nav-dot.active{background:var(--outline);transform:scale(1.25)}
+  .slide-counter{position:fixed;bottom:1.6rem;right:2rem;font-size:0.75rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;opacity:0.5;z-index:100}
+  .nav-hint{position:fixed;bottom:1.6rem;left:2rem;font-size:0.65rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;opacity:0.3;z-index:100}
+
+  /* shared header */
+  .slide-inner{max-width:1150px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:2.3rem}
+  .slide-header{text-align:center}
+  .slide-header .header-pill{display:inline-block;background:var(--lavender);padding:0.45rem 1.3rem;border-radius:9999px;border:2px solid var(--outline);font-size:0.85rem;font-weight:600;letter-spacing:0.1em;margin-bottom:1rem}
+  .slide-header h2{font-family:var(--font-display);font-size:clamp(1.9rem,3.8vw,3.2rem);font-weight:700;letter-spacing:-0.01em;line-height:1.1}
+  .slide-header .sub-note{margin-top:0.7rem;font-size:1.02rem;opacity:0.6;font-weight:500}
+
+  /* SLIDE cover / hero */
+  .slide-cover{align-items:center;background:
+    radial-gradient(ellipse at 20% 80%, rgba(200,217,78,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(139,180,247,0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(245,184,149,0.08) 0%, transparent 60%), var(--bg);}
+  .deco-pills{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .deco-pill{position:absolute;border-radius:9999px;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:0.04em}
+  .title-pill{position:relative;z-index:2;background:var(--yellow);padding:1.4rem 3.4rem;border-radius:9999px;border:2px solid var(--outline);margin-bottom:2rem;font-weight:600;font-size:0.95rem;letter-spacing:0.1em}
+  .main-title{font-family:var(--font-display);font-size:clamp(2.6rem,7vw,6rem);font-weight:800;line-height:0.98;text-align:center;letter-spacing:-0.02em;position:relative;z-index:2}
+  .main-title .subtitle{display:block;font-family:var(--font-body);font-size:clamp(0.95rem,1.7vw,1.25rem);font-weight:400;letter-spacing:0.1em;margin-top:1.6rem;opacity:0.6}
+
+  .hero-num{font-family:var(--font-display);font-size:clamp(5rem,17vw,14rem);font-weight:800;line-height:0.85;letter-spacing:-0.04em;position:relative;z-index:2;text-align:center}
+  .hero-num small{font-size:0.32em;font-weight:700;letter-spacing:0}
+
+  /* SLIDE intro split */
+  .slide-split{background:radial-gradient(ellipse at 0% 50%, rgba(160,108,232,0.08) 0%, transparent 50%),var(--bg)}
+  .slide-split .slide-inner{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .left-content{display:flex;flex-direction:column;gap:1.4rem}
+  .accent-line{width:60px;height:4px;background:var(--coral);border-radius:9999px}
+  .left-content h2{font-family:var(--font-display);font-size:clamp(2.1rem,4.2vw,3.4rem);font-weight:700;line-height:1.05;letter-spacing:-0.02em}
+  .left-content p{font-size:clamp(1.05rem,1.35vw,1.3rem);line-height:1.65;opacity:0.72}
+  .right-visual{position:relative;height:380px;display:flex;align-items:center;justify-content:center}
+  .orbit-center{width:170px;height:170px;border-radius:50%;background:var(--lime);border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2.3rem;font-weight:700;z-index:2}
+  .orbit-pill{position:absolute;border-radius:9999px;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:600;letter-spacing:0.04em;box-shadow:6px 6px 0 var(--shadow)}
+
+  /* pillars */
+  .slide-pillars{background:
+    radial-gradient(ellipse at 100% 0%, rgba(232,93,78,0.06) 0%, transparent 40%),
+    radial-gradient(ellipse at 0% 100%, rgba(139,180,247,0.08) 0%, transparent 40%),var(--bg)}
+  .cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+  .pillar-card{background:#fff;border:2px solid var(--outline);border-radius:2rem;padding:2.3rem 1.9rem;display:flex;flex-direction:column;gap:1.1rem;box-shadow:8px 8px 0 var(--shadow)}
+  .pillar-card .card-icon{width:60px;height:60px;border-radius:50%;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.45rem;font-weight:700;flex-shrink:0}
+  .pillar-card h3{font-family:var(--font-display);font-size:1.55rem;font-weight:700;line-height:1.1}
+  .pillar-card p{font-size:1.06rem;line-height:1.6;opacity:0.68}
+
+  /* stats */
+  .slide-stats{background:
+    radial-gradient(ellipse at 80% 80%, rgba(200,217,78,0.1) 0%, transparent 40%),
+    radial-gradient(ellipse at 20% 20%, rgba(245,184,149,0.1) 0%, transparent 40%),var(--bg)}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
+  .stat-pill{background:#fff;border:2px solid var(--outline);border-radius:2rem;padding:2rem 1.4rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.7rem;box-shadow:6px 6px 0 var(--shadow)}
+  .stat-pill .stat-number{font-family:var(--font-display);font-size:clamp(1.9rem,3.5vw,2.9rem);font-weight:800;line-height:1;letter-spacing:-0.03em}
+  .stat-pill .stat-label{font-size:0.95rem;font-weight:600;opacity:0.62;line-height:1.35}
+  .stat-pill .stat-bar{width:40px;height:5px;border-radius:9999px;margin-top:0.2rem}
+
+  /* quote */
+  .slide-quote{align-items:center;background:
+    radial-gradient(ellipse at 30% 70%, rgba(245,209,96,0.15) 0%, transparent 45%),
+    radial-gradient(ellipse at 70% 30%, rgba(160,108,232,0.1) 0%, transparent 45%),var(--bg)}
+  .statement-box{max-width:920px;text-align:center;position:relative;padding:2.5rem}
+  .statement-box .quote-mark{font-family:var(--font-display);font-size:8rem;line-height:0;color:var(--coral);opacity:0.3;position:absolute;top:2rem;left:0}
+  .statement-box blockquote{font-family:var(--font-display);font-size:clamp(1.7rem,3.6vw,2.9rem);font-weight:600;line-height:1.4;letter-spacing:-0.01em;position:relative;z-index:1}
+  .quote-highlight{display:inline-block;background:var(--lime);padding:0.1rem 0.8rem;border-radius:9999px;border:2px solid var(--outline);font-style:normal;font-weight:700}
+  .quote-highlight.alt{background:var(--sky)}
+  .statement-box .attribution{margin-top:2rem;font-size:1rem;font-weight:500;letter-spacing:0.06em;opacity:0.55}
+  .floating-pills{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .floating-pills .f-pill{position:absolute;border-radius:9999px;border:2px solid var(--outline);font-size:0.75rem;font-weight:600;letter-spacing:0.04em;display:flex;align-items:center;justify-content:center}
+
+  /* comparison */
+  .slide-cmp{background:radial-gradient(ellipse at 50% 0%, rgba(232,93,78,0.06) 0%, transparent 40%),var(--bg)}
+  .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;position:relative}
+  .cmp-col{background:#fff;border:2px solid var(--outline);border-radius:2rem;padding:2.1rem;box-shadow:8px 8px 0 var(--shadow);display:flex;flex-direction:column;gap:1rem}
+  .cmp-head{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap}
+  .cmp-tag{display:inline-block;padding:0.4rem 1.2rem;border-radius:9999px;border:2px solid var(--outline);font-size:0.9rem;font-weight:700;letter-spacing:0.04em}
+  .cmp-col h3{font-family:var(--font-display);font-size:1.5rem;font-weight:700}
+  .cmp-row{display:flex;align-items:center;gap:0.8rem;border-top:2px dashed rgba(30,30,30,0.15);padding-top:0.85rem;font-size:1.15rem;font-weight:500}
+  .cmp-row .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--outline);flex-shrink:0}
+  .vs-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:var(--yellow);border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:1.1rem;z-index:3;box-shadow:4px 4px 0 var(--shadow)}
+
+  /* chips wall */
+  .slide-chips{background:
+    radial-gradient(ellipse at 0% 0%, rgba(160,108,232,0.08) 0%, transparent 45%),
+    radial-gradient(ellipse at 100% 100%, rgba(200,217,78,0.1) 0%, transparent 45%),var(--bg)}
+  .chips-wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;max-width:1000px;margin:0 auto}
+  .chips-wrap .pill{padding:0.8rem 1.6rem;font-size:clamp(1rem,1.6vw,1.4rem);font-weight:600;box-shadow:5px 5px 0 var(--shadow)}
+
+  /* ability grid (3x2) */
+  .slide-ability{background:radial-gradient(ellipse at 50% 100%, rgba(139,180,247,0.1) 0%, transparent 45%),var(--bg)}
+  .ability-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem}
+  .ab-card{background:#fff;border:2px solid var(--outline);border-radius:1.5rem;padding:1.4rem 1.4rem;box-shadow:6px 6px 0 var(--shadow);display:flex;align-items:center;gap:1rem;font-size:1.12rem;font-weight:600}
+  .ab-card .ab-ic{width:46px;height:46px;border-radius:50%;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:1.15rem;flex-shrink:0}
+
+  /* example rows */
+  .slide-ex{background:radial-gradient(ellipse at 0% 0%, rgba(160,108,232,0.08) 0%, transparent 45%),var(--bg)}
+  .ex-list{display:flex;flex-direction:column;gap:1rem}
+  .ex-card{background:#fff;border:2px solid var(--outline);border-radius:1.4rem;padding:1.15rem 1.7rem;box-shadow:6px 6px 0 var(--shadow);display:flex;align-items:center;gap:1.3rem}
+  .ex-num{flex-shrink:0;width:46px;height:46px;border-radius:50%;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:1.2rem;background:var(--peach)}
+  .ex-text{font-size:1.2rem;font-weight:500;line-height:1.4}
+  .ex-text em{font-style:normal;background:var(--lime);padding:0.05rem 0.55rem;border-radius:9999px;border:2px solid var(--outline);font-weight:700}
+
+  /* timeline */
+  .slide-time{background:radial-gradient(ellipse at 50% 0%, rgba(232,93,78,0.06) 0%, transparent 40%),var(--bg)}
+  .timeline{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;position:relative;padding-top:1rem}
+  .timeline-track{position:absolute;top:2.6rem;left:8%;right:8%;height:4px;background:var(--bg);border-radius:9999px;border:2px solid var(--outline);z-index:0}
+  .timeline-step{display:flex;flex-direction:column;align-items:center;gap:1rem;position:relative;z-index:1;flex:1;max-width:280px}
+  .timeline-step .step-node{width:60px;height:60px;border-radius:50%;border:2px solid var(--outline);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.4rem;font-weight:700;background:#fff;flex-shrink:0;box-shadow:4px 4px 0 var(--shadow)}
+  .timeline-step .step-label{text-align:center;font-size:1.15rem;font-weight:700;line-height:1.35}
+  .timeline-step .step-desc{text-align:center;font-size:0.98rem;line-height:1.45;opacity:0.6;margin-top:-0.4rem}
+
+  /* split visual */
+  .slide-visual{background:radial-gradient(ellipse at 100% 50%, rgba(245,209,96,0.1) 0%, transparent 50%),var(--bg)}
+  .slide-visual .slide-inner{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .visual-side{position:relative;height:420px;display:flex;align-items:center;justify-content:center}
+  .visual-frame{width:100%;height:100%;border-radius:2rem;border:2px solid var(--outline);background:linear-gradient(135deg,var(--lavender) 0%,var(--sky) 50%,var(--mint) 100%);position:relative;overflow:hidden;box-shadow:12px 12px 0 var(--shadow)}
+  .visual-frame .frame-pattern{position:absolute;inset:0;opacity:0.15;background-image:radial-gradient(circle at 25% 25%,var(--outline) 2px,transparent 2px),radial-gradient(circle at 75% 75%,var(--outline) 2px,transparent 2px);background-size:40px 40px}
+  .visual-frame .frame-content{position:absolute;inset:1.7rem;border-radius:1.3rem;border:2px dashed var(--outline);display:flex;flex-direction:column;justify-content:center;gap:0.85rem;padding:1.6rem;font-size:1.12rem;font-weight:600;line-height:1.4}
+  /* slide 19 frame text larger */
+  [data-slide="19"] .frame-content{gap:1.2rem;font-size:1.5rem;line-height:1.5}
+  [data-slide="19"] .frame-content em{font-style:normal;font-weight:700}
+  .text-side{display:flex;flex-direction:column;gap:1.4rem}
+  .text-side h2{font-family:var(--font-display);font-size:clamp(2.1rem,4.2vw,3.4rem);font-weight:700;line-height:1.05;letter-spacing:-0.02em}
+  .text-side p{font-size:clamp(1.05rem,1.35vw,1.28rem);line-height:1.65;opacity:0.68}
+  .text-pills{display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:0.3rem}
+  .mini-pill{padding:0.4rem 1.1rem;border-radius:9999px;border:2px solid var(--outline);font-size:1.02rem;font-weight:600}
+
+  /* closing */
+  .slide-close{align-items:center;background:
+    radial-gradient(ellipse at 20% 20%, rgba(200,217,78,0.12) 0%, transparent 40%),
+    radial-gradient(ellipse at 80% 80%, rgba(245,184,149,0.12) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 50%, rgba(160,108,232,0.06) 0%, transparent 50%),var(--bg)}
+  .closing-content{text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.4rem;position:relative;z-index:2}
+  .closing-pill{background:var(--yellow);padding:1rem 2.5rem;border-radius:9999px;border:2px solid var(--outline);font-size:0.92rem;font-weight:600;letter-spacing:0.1em}
+  .slide-close h2{font-family:var(--font-display);font-size:clamp(2.5rem,6vw,4.8rem);font-weight:800;line-height:0.98;letter-spacing:-0.03em;max-width:780px}
+  .closing-line{width:80px;height:4px;background:var(--coral);border-radius:9999px}
+  .closing-sub{font-size:1rem;font-weight:400;letter-spacing:0.08em;opacity:0.55}
+
+  @media (max-width:900px){
+    .slide{padding:2rem}
+    .slide-split .slide-inner,.slide-visual .slide-inner{grid-template-columns:1fr;gap:2rem}
+    .cards-grid,.ability-grid{grid-template-columns:1fr}
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+    .cmp-grid{grid-template-columns:1fr}
+    .vs-badge{display:none}
+    .timeline{flex-direction:column;align-items:center;gap:2rem}
+    .timeline-track{display:none}
+    .nav-dots{display:none}
+    .right-visual,.visual-side{height:300px}
+  }
+  @media (max-width:600px){ .stats-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+
+<div class="presentation">
+
+  <!-- 1 Cover -->
+  <div class="slide slide-cover active" data-slide="1">
+    <div class="deco-pills">
+      <div class="deco-pill pill-coral"    style="width:120px;height:52px;top:13%;left:9%;transform:rotate(-12deg);font-size:0.85rem;">泛读</div>
+      <div class="deco-pill pill-lavender" style="width:150px;height:56px;top:18%;right:11%;transform:rotate(8deg);font-size:0.8rem;">陌生阅读</div>
+      <div class="deco-pill pill-sky"      style="width:120px;height:50px;top:72%;left:14%;transform:rotate(6deg);font-size:0.78rem;">阅读速度</div>
+      <div class="deco-pill pill-lime"     style="width:130px;height:52px;top:78%;right:16%;transform:rotate(-8deg);font-size:0.78rem;">猜词</div>
+      <div class="deco-pill pill-peach"    style="width:92px;height:92px;border-radius:50%;top:14%;left:46%;font-size:0.72rem;">主旨</div>
+      <div class="deco-pill pill-white"    style="width:120px;height:48px;top:64%;right:7%;transform:rotate(15deg);font-size:0.74rem;opacity:0.7;">15万词</div>
+      <div class="deco-pill pill-violet"   style="width:90px;height:90px;border-radius:50%;top:73%;left:4%;font-size:0.72rem;">输入</div>
+    </div>
+    <div class="title-pill">初中英语</div>
+    <h1 class="main-title">
+      课本刷题都做了，<br>为什么考试还不行？
+      <span class="subtitle">课本 · 单词 · 刷题之外，还缺一块</span>
+    </h1>
+  </div>
+
+  <!-- 2 还缺一块 -->
+  <div class="slide slide-split" data-slide="2">
+    <div class="slide-inner">
+      <div class="left-content">
+        <div class="accent-line"></div>
+        <h2>还缺一块</h2>
+        <p>课本必须学，刷题必须做。<br>但只靠这两样——<strong>远远不够</strong>。</p>
+        <p>中间缺的那块，叫<strong>泛读</strong>。</p>
+      </div>
+      <div class="right-visual">
+        <div class="orbit-center">泛读</div>
+        <div class="orbit-pill pill-coral"    style="width:88px;height:42px;top:6%;left:20%;transform:rotate(-18deg);">输入</div>
+        <div class="orbit-pill pill-lime"     style="width:88px;height:42px;top:2%;right:14%;transform:rotate(14deg);">速度</div>
+        <div class="orbit-pill pill-sky"      style="width:88px;height:42px;bottom:14%;left:8%;transform:rotate(10deg);">话题</div>
+        <div class="orbit-pill pill-lavender" style="width:80px;height:42px;bottom:8%;right:12%;transform:rotate(-12deg);">不慌</div>
+        <div class="orbit-pill pill-yellow"   style="width:78px;height:38px;top:44%;left:-2%;transform:rotate(22deg);">不慢</div>
+        <div class="orbit-pill pill-violet"   style="width:78px;height:38px;top:46%;right:-2%;transform:rotate(-18deg);">不乱</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 泛读为考试服务 · 四个作用 -->
+  <div class="slide slide-stats" data-slide="3">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">先说清楚</div>
+        <h2>泛读，是为考试服务的</h2>
+        <div class="sub-note">不是读原版小说，不是英语情怀</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-pill"><div class="stat-number" style="color:var(--coral);font-size:clamp(1.4rem,2.6vw,2rem)">增加</div><div class="stat-label">阅读输入</div><div class="stat-bar pill-coral"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:var(--sky);font-size:clamp(1.4rem,2.6vw,2rem)">提升</div><div class="stat-label">阅读速度</div><div class="stat-bar pill-sky"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:var(--violet);font-size:clamp(1.4rem,2.6vw,2rem)">扩大</div><div class="stat-label">话题熟悉度</div><div class="stat-bar pill-violet"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:#7a8a16;font-size:clamp(1.4rem,2.6vw,2rem)">不慌</div><div class="stat-label">不慢 · 不乱</div><div class="stat-bar pill-lime"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 HERO 15万词 -->
+  <div class="slide slide-cover" data-slide="4">
+    <div class="deco-pills">
+      <div class="deco-pill pill-lavender" style="width:140px;height:54px;top:16%;left:11%;transform:rotate(-10deg);font-size:0.78rem;">课标 2022</div>
+      <div class="deco-pill pill-mint"     style="width:120px;height:50px;top:74%;right:13%;transform:rotate(8deg);font-size:0.78rem;">初中毕业</div>
+      <div class="deco-pill pill-peach"    style="width:84px;height:84px;border-radius:50%;top:70%;left:9%;font-size:0.72rem;">累计</div>
+      <div class="deco-pill pill-sky"      style="width:110px;height:46px;top:18%;right:12%;transform:rotate(12deg);font-size:0.74rem;">硬要求</div>
+    </div>
+    <div class="title-pill">课标白纸黑字</div>
+    <div class="hero-num">15万<small> 词以上</small></div>
+    <div class="main-title" style="margin-top:1.4rem"><span class="subtitle">不是加戏，是补上本该有的那一部分</span></div>
+  </div>
+
+  <!-- 5 15万词拆解 -->
+  <div class="slide slide-stats" data-slide="5">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">拆开不吓人</div>
+        <h2>15 万词怎么攒？</h2>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-pill"><div class="stat-number" style="color:var(--coral)">20<small style="font-size:0.5em">分钟</small></div><div class="stat-label">每天</div><div class="stat-bar pill-coral"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:var(--sky)">50<small style="font-size:0.5em">词</small></div><div class="stat-label">每分钟（很保守）</div><div class="stat-bar pill-sky"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:var(--violet)">7000<small style="font-size:0.5em">词</small></div><div class="stat-label">每周</div><div class="stat-bar pill-violet"></div></div>
+        <div class="stat-pill"><div class="stat-number" style="color:#7a8a16">半年</div><div class="stat-label">攒到 15 万词</div><div class="stat-bar pill-lime"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 家长误区 -->
+  <div class="slide slide-quote" data-slide="6">
+    <div class="floating-pills">
+      <div class="f-pill pill-coral"    style="width:88px;height:36px;top:12%;left:9%;transform:rotate(-15deg);">误区</div>
+      <div class="f-pill pill-lavender" style="width:96px;height:38px;top:16%;right:10%;transform:rotate(12deg);">想当然</div>
+      <div class="f-pill pill-sky"      style="width:88px;height:36px;bottom:14%;left:12%;transform:rotate(8deg);">不够</div>
+      <div class="f-pill pill-yellow"   style="width:80px;height:36px;bottom:18%;right:9%;transform:rotate(-10deg);">现实</div>
+    </div>
+    <div class="statement-box">
+      <div class="quote-mark">&ldquo;</div>
+      <blockquote>
+        只要课本<span class="quote-highlight">学熟</span>了，<br>考试就<span class="quote-highlight alt">没问题</span>？
+      </blockquote>
+      <div class="attribution">想法可以理解 · 但不符合现在考试的实际</div>
+    </div>
+  </div>
+
+  <!-- 7 课本不是全部输入 -->
+  <div class="slide slide-chips" data-slide="7">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">课本很重要，但</div>
+        <h2>教材里大多是这些</h2>
+        <div class="sub-note">真正连续的阅读文章，并不多</div>
+      </div>
+      <div class="chips-wrap">
+        <span class="pill pill-sky">对话</span>
+        <span class="pill pill-lime">练习</span>
+        <span class="pill pill-lavender">指令</span>
+        <span class="pill pill-peach">表格</span>
+        <span class="pill pill-yellow">听力材料</span>
+        <span class="pill pill-mint">项目活动</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 考试考陌生语篇 -->
+  <div class="slide slide-chips" data-slide="8">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">考试真实考过</div>
+        <h2>考的是陌生语篇</h2>
+        <div class="sub-note">这些，孩子大概率没见过</div>
+      </div>
+      <div class="chips-wrap">
+        <span class="pill pill-coral">黑猩猩</span>
+        <span class="pill pill-lime">人工心脏</span>
+        <span class="pill pill-sky">餐桌礼仪</span>
+        <span class="pill pill-lavender">海边遇鲨鱼</span>
+        <span class="pill pill-yellow">蝴蝶花园</span>
+        <span class="pill pill-peach">天文学家</span>
+        <span class="pill pill-mint">荔枝文化</span>
+        <span class="pill pill-violet">智能运动装备</span>
+        <span class="pill pill-white">病房变画廊</span>
+        <span class="pill pill-coral">艺术少年</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9 真正考的能力 -->
+  <div class="slide slide-ability" data-slide="9">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">面对陌生文章</div>
+        <h2>真正考的，是这 6 件事</h2>
+      </div>
+      <div class="ability-grid">
+        <div class="ab-card"><span class="ab-ic pill-coral">主</span>抓住主旨</div>
+        <div class="ab-card"><span class="ab-ic pill-sky">细</span>理解细节</div>
+        <div class="ab-card"><span class="ab-ic pill-lime">指</span>看懂代词指代</div>
+        <div class="ab-card"><span class="ab-ic pill-violet">逻</span>判断转折因果</div>
+        <div class="ab-card"><span class="ab-ic pill-peach">猜</span>上下文猜词</div>
+        <div class="ab-card"><span class="ab-ic pill-yellow">排</span>排除相似干扰项</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 课本可控 vs 考试陌生 -->
+  <div class="slide slide-cmp" data-slide="10">
+    <div class="slide-inner">
+      <div class="slide-header"><h2>课本可控，考试陌生</h2></div>
+      <div class="cmp-grid">
+        <div class="cmp-col">
+          <div class="cmp-head"><span class="cmp-tag" style="background:var(--sky)">课本</span><h3>可控</h3></div>
+          <div class="cmp-row"><span class="dot pill-sky"></span>句子有限</div>
+          <div class="cmp-row"><span class="dot pill-sky"></span>老师讲得细</div>
+          <div class="cmp-row"><span class="dot pill-sky"></span>话题熟悉</div>
+        </div>
+        <div class="cmp-col">
+          <div class="cmp-head"><span class="cmp-tag" style="background:var(--coral)">考试</span><h3>陌生</h3></div>
+          <div class="cmp-row"><span class="dot pill-coral"></span>文章陌生、话题更宽</div>
+          <div class="cmp-row"><span class="dot pill-coral"></span>句子更长</div>
+          <div class="cmp-row"><span class="dot pill-coral"></span>时间更紧</div>
+        </div>
+        <div class="vs-badge">VS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11 单词都认识 -->
+  <div class="slide slide-quote" data-slide="11">
+    <div class="floating-pills">
+      <div class="f-pill pill-coral"    style="width:86px;height:36px;top:11%;left:8%;transform:rotate(-15deg);">important</div>
+      <div class="f-pill pill-lavender" style="width:96px;height:38px;top:15%;right:10%;transform:rotate(12deg);">although</div>
+      <div class="f-pill pill-sky"      style="width:88px;height:36px;bottom:13%;left:12%;transform:rotate(8deg);">because</div>
+      <div class="f-pill pill-lime"     style="width:92px;height:40px;bottom:18%;right:9%;transform:rotate(-10deg);">however</div>
+      <div class="f-pill pill-violet"   style="width:70px;height:70px;border-radius:50%;top:8%;left:42%;">it?</div>
+    </div>
+    <div class="statement-box">
+      <div class="quote-mark">&ldquo;</div>
+      <blockquote>
+        单词我<span class="quote-highlight">都认识</span>，<br>句子就是<span class="quote-highlight alt">看不懂</span>。
+      </blockquote>
+      <div class="attribution">不是词不够 · 是还没形成句子理解能力</div>
+    </div>
+  </div>
+
+  <!-- 12 句子理解能力 -->
+  <div class="slide slide-ex" data-slide="12">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">句子理解能力</div>
+        <h2>不是逐词翻译，是看出关系</h2>
+      </div>
+      <div class="ex-list">
+        <div class="ex-card"><div class="ex-num">?</div><div class="ex-text"><em>谁</em>在做什么？动作发生在<em>什么时候</em>？</div></div>
+        <div class="ex-card"><div class="ex-num">?</div><div class="ex-text">哪个词<em>修饰</em>哪个？从句解释前面<em>哪个名词</em>？</div></div>
+        <div class="ex-card"><div class="ex-num">?</div><div class="ex-text">这个 <em>it / they / this</em> 指的到底是谁？</div></div>
+        <div class="ex-card"><div class="ex-num">?</div><div class="ex-text"><em>although</em> 让步 · <em>however</em> 转折 · <em>because</em> 原因</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13 难点三关系 -->
+  <div class="slide slide-pillars" data-slide="13">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">真正的难点</div>
+        <h2>不只是词汇量，是关系</h2>
+      </div>
+      <div class="cards-grid">
+        <div class="pillar-card">
+          <div class="card-icon pill-coral">词</div>
+          <h3>词 ↔ 词</h3>
+          <p>谁修饰谁，<br>谁支配谁。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-sky">句</div>
+          <h3>句 ↔ 句</h3>
+          <p>转折、因果、<br>递进怎么推进。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-lime">段</div>
+          <h3>段 ↔ 段</h3>
+          <p>作者的意思<br>怎么展开。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14 泛读：反复见完整句子 -->
+  <div class="slide slide-visual" data-slide="14">
+    <div class="slide-inner">
+      <div class="visual-side">
+        <div class="visual-frame">
+          <div class="frame-pattern"></div>
+          <div class="frame-content">
+            <div>主语怎么展开</div>
+            <div>谓语怎么变化</div>
+            <div>定语怎么修饰</div>
+            <div>从句怎么连接</div>
+            <div>转折 · 因果怎么推进</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-side">
+        <h2>泛读的作用</h2>
+        <p>不是碰难词，<br>是反复见到<strong>大量完整句子</strong>。</p>
+        <p>考试没时间慢慢分析语法——<br>读到句子，就要能自然顺下来。</p>
+        <div class="text-pills">
+          <div class="mini-pill pill-lime">靠大量输入</div>
+          <div class="mini-pill pill-sky">不靠背规则</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15 刷题 vs 泛读 跑步比喻 -->
+  <div class="slide slide-cmp" data-slide="15">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">就像跑步</div>
+        <h2>检测能力 ≠ 建设能力</h2>
+      </div>
+      <div class="cmp-grid">
+        <div class="cmp-col">
+          <div class="cmp-head"><span class="cmp-tag" style="background:var(--coral)">刷题</span><h3>模拟比赛</h3></div>
+          <div class="cmp-row"><span class="dot pill-coral"></span>检测现在能跑多快</div>
+          <div class="cmp-row"><span class="dot pill-coral"></span>熟悉题型与陷阱</div>
+        </div>
+        <div class="cmp-col">
+          <div class="cmp-head"><span class="cmp-tag" style="background:var(--lime)">泛读</span><h3>日常训练</h3></div>
+          <div class="cmp-row"><span class="dot pill-lime"></span>决定体能上限</div>
+          <div class="cmp-row"><span class="dot pill-lime"></span>让刷题更有效</div>
+        </div>
+        <div class="vs-badge">VS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16 三件事各管一段 -->
+  <div class="slide slide-pillars" data-slide="16">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">缺一不可</div>
+        <h2>三件事，各管一段</h2>
+      </div>
+      <div class="cards-grid">
+        <div class="pillar-card">
+          <div class="card-icon pill-coral">本</div>
+          <h3>课本</h3>
+          <p>解决<strong>学什么</strong>。<br>是底线，不是总量。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-sky">题</div>
+          <h3>刷题</h3>
+          <p>解决<strong>怎么考</strong>。<br>是检测，不是训练。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-lime">读</div>
+          <h3>泛读</h3>
+          <p>解决<strong>够不够、快不快</strong>。<br>是那座桥。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 17 别做负担 -->
+  <div class="slide slide-pillars" data-slide="17">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">家长最担心：时间不够</div>
+        <h2>低门槛 · 短时间 · 可坚持</h2>
+      </div>
+      <div class="cards-grid">
+        <div class="pillar-card">
+          <div class="card-icon pill-lime">易</div>
+          <h3>材料要简单</h3>
+          <p>大部分看得懂，<br>只有<strong>少量生词</strong>。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-sky">短</div>
+          <h3>每天 15–20 分钟</h3>
+          <p>假期再加到 30 分钟，<br>能读下去为准。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="card-icon pill-coral">轻</div>
+          <h3>三不</h3>
+          <p>不查每个词、<br>不逐句翻译、<br>不写读后感。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 18 读后三动作 -->
+  <div class="slide slide-time" data-slide="18">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="header-pill">读完只做</div>
+        <h2>三个小动作</h2>
+      </div>
+      <div class="timeline">
+        <div class="timeline-track"></div>
+        <div class="timeline-step">
+          <div class="step-node pill-coral">1</div>
+          <div class="step-label">一句话主旨</div>
+          <div class="step-desc">这篇主要讲什么？</div>
+        </div>
+        <div class="timeline-step">
+          <div class="step-node pill-lime">2</div>
+          <div class="step-label">圈 3 个表达</div>
+          <div class="step-desc">挑有用的就好</div>
+        </div>
+        <div class="timeline-step">
+          <div class="step-node pill-sky">3</div>
+          <div class="step-label">第二天轻轻复现</div>
+          <div class="step-desc">先回想，再看原文</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 19 读什么 -->
+  <div class="slide slide-visual" data-slide="19">
+    <div class="slide-inner">
+      <div class="visual-side">
+        <div class="visual-frame">
+          <div class="frame-pattern"></div>
+          <div class="frame-content">
+            <div>🏎 喜欢赛车 → <em>Formula One</em></div>
+            <div>🤝 教材讲友谊 → <em>Frog and Toad</em></div>
+            <div>🎨 多元智能 → <em>The Dot</em></div>
+            <div>🌱 教材讲环保 → 就读环保</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-side">
+        <h2>那读什么？</h2>
+        <p>两个方向，挑一个就行：</p>
+        <div class="text-pills">
+          <div class="mini-pill pill-coral">跟着兴趣走</div>
+          <div class="mini-pill pill-lime">跟着教材话题走</div>
+        </div>
+        <p>兴趣是最好的启动器；<br>对话题，课本会被反复托起来。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 20 Closing -->
+  <div class="slide slide-close" data-slide="20">
+    <div class="deco-pills">
+      <div class="deco-pill pill-lime"     style="width:100px;height:42px;top:15%;left:10%;transform:rotate(-12deg);font-size:0.62rem;">课本是底线</div>
+      <div class="deco-pill pill-sky"      style="width:100px;height:40px;top:20%;right:12%;transform:rotate(15deg);font-size:0.6rem;">刷题是检测</div>
+      <div class="deco-pill pill-lavender" style="width:96px;height:44px;bottom:20%;left:12%;transform:rotate(10deg);font-size:0.62rem;">每天20分钟</div>
+      <div class="deco-pill pill-coral"    style="width:72px;height:72px;border-radius:50%;bottom:15%;right:15%;font-size:0.62rem;">坚持</div>
+      <div class="deco-pill pill-violet"   style="width:92px;height:40px;top:50%;left:5%;transform:rotate(-20deg);font-size:0.6rem;">15万词</div>
+      <div class="deco-pill pill-yellow"   style="width:84px;height:38px;top:45%;right:7%;transform:rotate(18deg);font-size:0.6rem;">不慌</div>
+    </div>
+    <div class="closing-content">
+      <div class="closing-pill">记住一句话</div>
+      <h2>泛读，<br>是那座桥</h2>
+      <div class="closing-line"></div>
+      <div class="closing-sub">每天 20 分钟 · 半年 15 万词</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav-dots" id="navDots"></div>
+<div class="slide-counter"><span id="current">01</span> / <span id="total">20</span></div>
+<div class="nav-hint">方向键切换 · 空格下一页</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 1;
+
+  // build dots
+  const navDots = document.getElementById('navDots');
+  for (let i = 1; i <= totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 1 ? ' active' : '');
+    d.dataset.slide = i;
+    navDots.appendChild(d);
+  }
+  const dots = document.querySelectorAll('.nav-dot');
+  const counterCurrent = document.getElementById('current');
+  document.getElementById('total').textContent = String(totalSlides).padStart(2,'0');
+
+  function goToSlide(n){
+    if (n < 1) n = totalSlides;
+    if (n > totalSlides) n = 1;
+    currentSlide = n;
+    slides.forEach(s => s.classList.remove('active'));
+    dots.forEach(d => d.classList.remove('active'));
+    const activeSlide = document.querySelector(`.slide[data-slide="${currentSlide}"]`);
+    const activeDot = document.querySelector(`.nav-dot[data-slide="${currentSlide}"]`);
+    if (activeSlide) activeSlide.classList.add('active');
+    if (activeDot) activeDot.classList.add('active');
+    counterCurrent.textContent = String(currentSlide).padStart(2,'0');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide+1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goToSlide(currentSlide-1); }
+    else if (e.key === 'Home') { e.preventDefault(); goToSlide(1); }
+    else if (e.key === 'End') { e.preventDefault(); goToSlide(totalSlides); }
+  });
+
+  dots.forEach(dot => dot.addEventListener('click', () => goToSlide(parseInt(dot.dataset.slide))));
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) goToSlide(diff > 0 ? currentSlide+1 : currentSlide-1);
+  }, {passive:true});
+</script>
+
+
+<!-- ===================== 悬浮提词器 Teleprompter（可整段复制到任何独立 deck） ===================== -->
+<style>
+  #teleprompter{position:fixed;top:20px;left:20px;width:400px;height:300px;z-index:99999;display:flex;flex-direction:column;background:rgba(20,22,28,0.92);color:#f5f5f0;border:2px solid #1E1E1E;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,0.4);overflow:hidden;backdrop-filter:blur(8px);font-family:'Space Grotesk','Noto Sans SC',sans-serif}
+  #teleprompter.tp-dim{opacity:0.4}
+  #teleprompter .tp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(0,0,0,0.35);cursor:move;user-select:none;flex:none}
+  #teleprompter .tp-title{font-weight:700;font-size:13px;letter-spacing:.04em;color:#F2D160;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #teleprompter .tp-title::before{content:'';width:8px;height:8px;border-radius:50%;background:#E85D4E}
+  #teleprompter .tp-ctrls{display:flex;gap:4px;align-items:center}
+  #teleprompter .tp-ctrls button{appearance:none;border:0;background:rgba(255,255,255,0.1);color:#f5f5f0;min-width:26px;height:24px;padding:0 6px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:background .15s}
+  #teleprompter .tp-ctrls button:hover{background:rgba(255,255,255,0.24)}
+  #teleprompter .tp-speed{font-size:11px;opacity:.8;min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+  #teleprompter .tp-body{flex:1;overflow-y:auto;padding:14px 16px 70px}
+  #teleprompter .tp-body::-webkit-scrollbar{width:6px}
+  #teleprompter .tp-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:6px}
+  #teleprompter .tp-content{font-size:19px;line-height:1.85}
+  #teleprompter .tp-para{opacity:.38;transition:opacity .3s;margin:0 0 1.05em;padding-left:8px;border-left:3px solid transparent}
+  #teleprompter .tp-para.tp-current{opacity:1;border-left-color:#F2D160}
+  #teleprompter .tp-no{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:8px;border-radius:999px;background:#F2D160;color:#1a1a1a;font-size:11px;font-weight:700;vertical-align:2px}
+  #teleprompter .tp-resize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 45%,rgba(255,255,255,.55) 45%,rgba(255,255,255,.55) 55%,transparent 55%);border-radius:0 0 12px 0;touch-action:none}
+  #tp-fab{position:fixed;top:20px;left:20px;z-index:99999;display:none;align-items:center;gap:6px;background:#F2D160;color:#1a1a1a;border:2px solid #1E1E1E;border-radius:999px;padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25);font-family:'Space Grotesk','Noto Sans SC',sans-serif}
+  @media print{#teleprompter,#tp-fab{display:none!important}}
+</style>
+
+<div id="teleprompter">
+  <div class="tp-bar" title="拖动移动 · 角落缩放 · 按 T 开关">
+    <span class="tp-title">提词器</span>
+    <div class="tp-ctrls">
+      <button data-act="play" title="自动滚动">▶</button>
+      <button data-act="speed-down" title="减速">−</button>
+      <span class="tp-speed">1.0×</span>
+      <button data-act="speed-up" title="加速">+</button>
+      <button data-act="font-down" title="缩小字号">A−</button>
+      <button data-act="font-up" title="放大字号">A+</button>
+      <button data-act="opacity" title="半透明">◐</button>
+      <button data-act="popout" title="弹出独立窗口（录屏不录提词器）">⤢</button>
+      <button data-act="close" title="关闭（T）">✕</button>
+    </div>
+  </div>
+  <div class="tp-body"><div class="tp-content"></div></div>
+  <div class="tp-resize"></div>
+</div>
+<button id="tp-fab" title="打开提词器（T）">▶ 提词器</button>
+
+<script type="application/json" id="teleprompter-script">
+[
+  "为什么有些孩子课本也学了、单词也背了、卷子也做了，一到考试，尤其一遇到陌生阅读，还是读不懂、做不快、选不准？今天一个视频把这个问题讲透。",
+  "先说结论：课本必须学，卷子必须做。但只靠课本和刷题，远远不够。中间还缺一块非常关键的东西——课外阅读量，也就是我们常说的泛读。",
+  "先把话说清楚：我说的泛读，不是去读很难的原版小说，不是装点门面，也不是培养英语情怀。它是为考试服务的——增加阅读输入、提升阅读速度、扩大话题熟悉度，让孩子读陌生文章时不慌、不慢、不乱。",
+  "为什么我敢这么说？因为课标本身就写得很清楚。《义务教育英语课程标准 2022 年版》要求：初中毕业时，课外阅读量累计要达到 15 万词以上。这不是老师拍脑袋，而是课标的硬要求；做课外阅读，不是加戏，是补上本该有的那一部分。",
+  "15 万词听起来吓人，但拆开就不夸张。每天 20 分钟，一周就是 140 分钟；按很保守的每分钟 50 词算，一周大约 7000 词；坚持下来，大概小半年，就能攒到 15 万词。",
+  "很多家长有个误区：觉得只要课本学熟了，考试就该没问题。这个想法可以理解，但它不符合现在考试的实际。",
+  "因为课本解决的是基础问题——这个阶段学哪些词、句型、语法、话题。课本当然重要，但它不是全部输入。一本教材里真正连续的阅读文章并不多，大量是对话、练习、指令、表格、听力、项目活动。它们有价值，但加起来也很难提供足够的真实阅读量。",
+  "而考试考什么？不会把课文搬过来让你翻译，考的是陌生语篇。深圳中考出现过艺术少年、黑猩猩、人工心脏、餐桌礼仪；广州中考有海边遇鲨鱼、蝴蝶花园、天文学家、荔枝文化、智能运动装备、病房变画廊。这些文章，孩子以前大概率没见过。",
+  "所以阅读真正考的，不是你背没背过课文，而是能不能面对陌生文章快速读懂：抓住主旨、理解细节、看懂代词指代、判断转折因果递进、根据上下文猜词、在相似选项里排除干扰。",
+  "这就出现一个问题：课本是可控的，考试是陌生的。中间没有足够阅读量，孩子就会卡住——单词背得不错、课文也能翻译，但一到考试阅读，就觉得每个词都眼熟、每句话都不顺。他不是不会，是不够熟。",
+  "还有一种情况特别普遍。孩子会说：老师，这篇文章里的单词我好像都认识，但句子就是看不懂。这句话非常值得家长重视——它说明问题已经不是单词没背够，而是还没形成英语句子理解能力。",
+  "什么叫句子理解能力？不是把单词一个个翻译成中文，而是能看出来：谁在做什么？动作发生在什么时候？哪个词修饰哪个？从句解释的是前面哪个名词？这个 it、they、this 指的到底是谁？although 让步、however 转折、because 原因、so 结果。",
+  "所以阅读真正的难点，不只是词汇量，还有词和词、句和句、段和段之间的关系。很多孩子背单词是一个一个背的，但到了文章里它们是连在一起、组成逻辑、组成作者意思的。只背孤立单词，就容易看见词都认识，脑子里却拼不成意思。",
+  "这也是泛读重要的原因。泛读不是去碰难词，恰恰相反，好材料应该比较简单。它的作用是让孩子反复见到大量完整句子：主语怎么展开、谓语怎么变化、定语怎么修饰、从句怎么连接、转折怎么出现、因果怎么推进。考试没时间慢慢分析语法，必须读到句子就能自然顺下来——这就需要大量输入。",
+  "再说刷题。刷题当然有用，不刷题不知道题型、陷阱、时间怎么分配。但卷子主要在检测能力，不是建设能力。就像跑步：卷子像模拟比赛，泛读像日常训练。不能每天只参加模拟比赛、却从不做体能训练，还指望成绩越来越好。泛读不是代替刷题，是让刷题更有效。",
+  "所以我常跟家长说：课本解决学什么，刷题解决怎么考，泛读解决读得够不够、快不快、熟不熟。这三件事不能互相替代。课本是底线不是总量，刷题是检测不是全部训练，泛读才是把课本知识转化成真实阅读能力的桥。",
+  "那家长最担心什么？时间不够。这个担心是对的。所以泛读一定不能做成负担——不能变成第二套作业，不能读完还写一大篇读后感，不能每个生词都查、每句都翻译。真正适合的泛读是低门槛、短时间、可坚持：材料要简单，大部分能看懂、只有少量生词；每天 15 到 20 分钟，假期再加到 30 分钟。",
+  "读完只做三个小动作：第一，用一句话说这篇主要讲什么；第二，圈出三个有用的表达；第三，第二天花一两分钟轻轻复现——先不看原文回想，再打开看一眼。注意是轻轻复现，不是重新精讲。",
+  "那读什么？两个方向。第一，跟着兴趣走，比如孩子喜欢赛车就读 Formula One，里面有陌生专业词没关系，会反复出现，他愿意猜、愿意读——兴趣是最好的启动器。第二，跟着教材话题走，教材讲友谊就读 Frog and Toad、The Dot，讲环保就读环保，讲旅行就读旅行。",
+  "这样做的好处是：课本不再是孤零零一篇课文，它会被外面的阅读反复托起来。课本里学过的词，在课外又见到；课本里的话题，在考试里换种方式又出现。孩子就不是死记硬背，而是在不同语境里反复熟悉。记住一句话：泛读，是那座桥——每天 20 分钟，半年 15 万词。"
+]
+</script>
+
+<script>
+(function(){
+  var DATA;
+  try { DATA = JSON.parse(document.getElementById('teleprompter-script').textContent); }
+  catch (e) { DATA = []; }
+
+  var tp = document.getElementById('teleprompter');
+  var fab = document.getElementById('tp-fab');
+  var body = tp.querySelector('.tp-body');
+  var content = tp.querySelector('.tp-content');
+  var speedEl = tp.querySelector('.tp-speed');
+  var playBtn = tp.querySelector('[data-act="play"]');
+
+  // 构建讲稿段落（索引 0 → 第 1 页）
+  DATA.forEach(function(txt, i){
+    var p = document.createElement('p');
+    p.className = 'tp-para';
+    p.dataset.tpSlide = String(i + 1);
+    p.innerHTML = '<span class="tp-no">' + (i + 1) + '</span>' + txt;
+    content.appendChild(p);
+  });
+  var paras = Array.prototype.slice.call(content.querySelectorAll('.tp-para'));
+
+  // 自动滚动
+  var playing = false, speed = 1, last = 0, BASE = 38; // 38px/秒 @1×
+  function loop(ts){
+    if (playing) {
+      var dt = (ts - last) / 1000;
+      body.scrollTop += BASE * speed * dt;
+    }
+    last = ts;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  function setPlaying(p){ playing = p; playBtn.textContent = p ? '⏸' : '▶'; }
+  function setSpeed(s){ speed = Math.max(0.2, Math.min(4, Math.round(s * 10) / 10)); speedEl.textContent = speed.toFixed(1) + '×'; }
+
+  // 高亮 + 滚到当前页
+  function showSlide(n){
+    paras.forEach(function(p){ p.classList.toggle('tp-current', p.dataset.tpSlide === String(n)); });
+    var cur = paras[n - 1];
+    if (!cur) return;
+    // 用相对滚动容器的真实偏移，避免 offsetParent 取到 #teleprompter 而算错
+    var target = body.scrollTop + (cur.getBoundingClientRect().top - body.getBoundingClientRect().top) - 12;
+    body.scrollTo({ top: Math.max(0, target), behavior: playing ? 'auto' : 'smooth' });
+  }
+
+  // 监听翻页：观察 .slide 的 active 类
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide[data-slide]'));
+  function activeSlide(){
+    var a = document.querySelector('.slide.active[data-slide]');
+    return a ? parseInt(a.dataset.slide, 10) : 1;
+  }
+  var current = activeSlide();
+  var obs = new MutationObserver(function(){
+    var n = activeSlide();
+    if (n !== current) { current = n; showSlide(n); pushPopout(); }
+  });
+  slides.forEach(function(s){ obs.observe(s, { attributes: true, attributeFilter: ['class'] }); });
+  showSlide(current);
+
+  // 控制按钮
+  tp.querySelector('.tp-ctrls').addEventListener('click', function(e){
+    var btn = e.target.closest('button'); if (!btn) return;
+    var act = btn.dataset.act;
+    if (act === 'play') setPlaying(!playing);
+    else if (act === 'speed-up') setSpeed(speed + 0.2);
+    else if (act === 'speed-down') setSpeed(speed - 0.2);
+    else if (act === 'font-up') content.style.fontSize = (parseFloat(getComputedStyle(content).fontSize) + 2) + 'px';
+    else if (act === 'font-down') content.style.fontSize = Math.max(12, parseFloat(getComputedStyle(content).fontSize) - 2) + 'px';
+    else if (act === 'opacity') tp.classList.toggle('tp-dim');
+    else if (act === 'popout') openPopout();
+    else if (act === 'close') toggle(false);
+    btn.blur(); // 让方向键焦点还给幻灯片
+  });
+
+  function toggle(show){
+    tp.style.display = show ? 'flex' : 'none';
+    fab.style.display = show ? 'none' : 'inline-flex';
+  }
+  fab.addEventListener('click', function(){
+    if (popout && !popout.closed) { popout.focus(); return; }
+    toggle(true);
+  });
+
+  // ── 弹出到独立窗口（录屏只录幻灯片窗口时，提词器不会进画面）──
+  var popout = null;
+  function pushPopout(){
+    if (popout && !popout.closed) { try { popout.postMessage({ slide: current, total: slides.length }, '*'); } catch (e) {} }
+  }
+  function openPopout(){
+    if (popout && !popout.closed) { popout.focus(); return; }
+    var w = window.open('', 'tp_popout', 'width=460,height=680');
+    if (!w) { alert('弹窗被拦截了，请允许本页面打开新窗口后再试。'); return; }
+    w.document.open(); w.document.write(popoutHTML()); w.document.close();
+    popout = w;
+    toggle(false);                 // 隐藏页内面板
+    fab.style.display = 'none';     // 弹出期间不显示“▶ 提词器”圆钮
+    var ready = function(){ pushPopout(); };
+    w.onload = ready; setTimeout(ready, 350);
+    // 轮询：用户关掉独立窗口后，恢复页内圆钮
+    var iv = setInterval(function(){
+      if (!popout || popout.closed) { clearInterval(iv); popout = null; fab.style.display = 'inline-flex'; }
+    }, 600);
+  }
+  function popoutHTML(){
+    var json = JSON.stringify(DATA);
+    return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>提词器 · 控制台</title>'
+      + '<style>'
+      + 'html,body{margin:0;height:100%;background:#14161c;color:#f5f5f0;font-family:"Space Grotesk","Noto Sans SC",sans-serif;overflow:hidden}'
+      + '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;background:#0c0d11;border-bottom:1px solid rgba(255,255,255,.1)}'
+      + '.bar .t{font-weight:700;color:#F2D160;font-size:13px;display:flex;align-items:center;gap:6px}'
+      + '.bar button{appearance:none;border:0;background:rgba(255,255,255,.1);color:#f5f5f0;min-width:30px;height:30px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}'
+      + '.bar button:hover{background:rgba(255,255,255,.24)}'
+      + '.pos{font-size:12px;opacity:.85;min-width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}'
+      + '.sp{font-size:12px;opacity:.8;min-width:34px;text-align:center}'
+      + '.stop{background:#E85D4E!important;color:#fff!important;margin-left:auto;font-weight:700}'
+      + '.body{height:calc(100% - 51px);overflow-y:auto;padding:18px 22px 90px}'
+      + '.body::-webkit-scrollbar{width:8px}.body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:8px}'
+      + '.content{font-size:26px;line-height:1.9}.content.mir{transform:scaleX(-1)}'
+      + '.para{opacity:.4;transition:opacity .3s;margin:0 0 1em;padding-left:10px;border-left:4px solid transparent}'
+      + '.para.cur{opacity:1;border-left-color:#F2D160}'
+      + '.no{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;margin-right:10px;border-radius:999px;background:#F2D160;color:#1a1a1a;font-size:13px;font-weight:700;vertical-align:2px}'
+      + '</style></head><body>'
+      + '<div class="bar">'
+      + '<button data-nav="prev" title="上一页">◀</button><span class="pos">– / –</span><button data-nav="next" title="下一页">▶</button>'
+      + '<span class="t">提词器</span>'
+      + '<button data-a="play">▶</button>'
+      + '<button data-a="sd">−</button><span class="sp">1.0×</span><button data-a="su">+</button>'
+      + '<button data-a="fd">A−</button><button data-a="fu">A+</button>'
+      + '<button data-a="mir">镜像</button>'
+      + '<button class="stop" data-stop hidden>■ 停止录制</button>'
+      + '</div>'
+      + '<div class="body"><div class="content"></div></div>'
+      + '<scr' + 'ipt>'
+      + 'var DATA=' + json + ';'
+      + 'var content=document.querySelector(".content"),bodyEl=document.querySelector(".body");'
+      + 'DATA.forEach(function(t,i){var p=document.createElement("p");p.className="para";p.dataset.s=String(i+1);p.innerHTML="<span class=\\"no\\">"+(i+1)+"</span>"+t;content.appendChild(p);});'
+      + 'var paras=[].slice.call(content.querySelectorAll(".para"));'
+      + 'var playing=false,speed=1,last=0,BASE=38,total=0,curN=1;'
+      + 'function loop(ts){if(playing){bodyEl.scrollTop+=BASE*speed*(ts-last)/1000;}last=ts;requestAnimationFrame(loop);}requestAnimationFrame(loop);'
+      + 'function show(n){paras.forEach(function(p){p.classList.toggle("cur",p.dataset.s===String(n));});var c=paras[n-1];if(c){var t=bodyEl.scrollTop+(c.getBoundingClientRect().top-bodyEl.getBoundingClientRect().top)-14;bodyEl.scrollTo({top:Math.max(0,t),behavior:playing?"auto":"smooth"});}}'
+      + 'window.addEventListener("message",function(e){var d=e.data;if(!d)return;'
+      + 'if(d.slide){curN=d.slide;if(d.total)total=d.total;show(curN);document.querySelector(".pos").textContent=curN+" / "+(total||"–");}'
+      + 'if(d.rec!==undefined){var sb=document.querySelector(".stop");sb.hidden=!d.rec;document.querySelector(".t").textContent=d.rec?"● 录制中":"提词器";}});'
+      + 'document.querySelector(".bar").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;'
+      + 'if(b.dataset.nav){if(window.opener)window.opener.postMessage({tp:true,action:b.dataset.nav},"*");return;}'
+      + 'if(b.hasAttribute("data-stop")){if(window.opener)window.opener.postMessage({tp:true,action:"stop"},"*");return;}'
+      + 'var a=b.dataset.a;'
+      + 'if(a==="play"){playing=!playing;b.textContent=playing?"⏸":"▶";}'
+      + 'else if(a==="su")speed=Math.min(4,Math.round((speed+0.2)*10)/10);'
+      + 'else if(a==="sd")speed=Math.max(0.2,Math.round((speed-0.2)*10)/10);'
+      + 'else if(a==="fu")content.style.fontSize=(parseFloat(getComputedStyle(content).fontSize)+2)+"px";'
+      + 'else if(a==="fd")content.style.fontSize=Math.max(16,parseFloat(getComputedStyle(content).fontSize)-2)+"px";'
+      + 'else if(a==="mir")content.classList.toggle("mir");'
+      + 'document.querySelector(".sp").textContent=speed.toFixed(1)+"×";});'
+      + '<\/scr' + 'ipt></body></html>';
+  }
+
+  // 快捷键 T 开关（不抢占翻页用的方向键/空格）
+  window.addEventListener('keydown', function(e){
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      toggle(tp.style.display === 'none');
+    }
+  });
+
+  // 拖动（标题栏）
+  var bar = tp.querySelector('.tp-bar'), dragging = false, sx, sy, ox, oy;
+  bar.addEventListener('pointerdown', function(e){
+    if (e.target.closest('button')) return;
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    var r = tp.getBoundingClientRect(); ox = r.left; oy = r.top;
+    tp.style.left = ox + 'px'; tp.style.top = oy + 'px'; tp.style.right = 'auto'; tp.style.bottom = 'auto';
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var nx = Math.max(0, Math.min(window.innerWidth - tp.offsetWidth, ox + (e.clientX - sx)));
+    var ny = Math.max(0, Math.min(window.innerHeight - tp.offsetHeight, oy + (e.clientY - sy)));
+    tp.style.left = nx + 'px'; tp.style.top = ny + 'px';
+  });
+  bar.addEventListener('pointerup', function(){ dragging = false; });
+
+  // 缩放（右下角）
+  var rz = tp.querySelector('.tp-resize'), rs = false, rw, rh, rx, ry;
+  rz.addEventListener('pointerdown', function(e){
+    rs = true; rx = e.clientX; ry = e.clientY; rw = tp.offsetWidth; rh = tp.offsetHeight;
+    rz.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  rz.addEventListener('pointermove', function(e){
+    if (!rs) return;
+    tp.style.width = Math.max(260, rw + (e.clientX - rx)) + 'px';
+    tp.style.height = Math.max(160, rh + (e.clientY - ry)) + 'px';
+  });
+  rz.addEventListener('pointerup', function(){ rs = false; });
+
+  // 对外暴露：供录制功能调用
+  window.deckTeleprompter = {
+    popout: openPopout,
+    isOpen: function(){ return !!(popout && !popout.closed); },
+    hasContent: paras.length > 0,
+    post: function(msg){ if (popout && !popout.closed) { try { popout.postMessage(msg, '*'); } catch (e) {} } }
+  };
+
+  // 控制台窗口里的 ◀ ▶ 翻页：用合成方向键驱动幻灯片
+  window.addEventListener('message', function(e){
+    if (!e.data || !e.data.tp) return;
+    if (e.data.action === 'next') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    else if (e.data.action === 'prev') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  });
+})();
+</script>
+
+
+<!-- ===================== 内置录屏 + 人脸气泡 Recorder（Loom 风格，可整段复制） ===================== -->
+<style>
+  #rec-bar{position:fixed;left:20px;bottom:52px;z-index:99998;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #1E1E1E;border-radius:999px;padding:6px 8px;box-shadow:0 8px 22px rgba(0,0,0,.18);font-family:'Space Grotesk','Noto Sans SC',sans-serif}
+  #rec-bar button{appearance:none;border:0;background:transparent;cursor:pointer;height:34px;min-width:38px;border-radius:999px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;color:#1a1a1a;transition:background .15s}
+  #rec-bar button:hover{background:rgba(0,0,0,.08)}
+  #rec-bar #cam-toggle.on{background:#C4D94E}
+  #rec-bar #rec-toggle{gap:7px;padding:0 14px;font-weight:700;font-size:13px}
+  #rec-bar #rec-toggle .dot{width:12px;height:12px;border-radius:50%;background:#E85D4E}
+  #rec-bar.recording #rec-toggle{background:#E85D4E;color:#fff}
+  #rec-bar.recording #rec-toggle .dot{background:#fff;border-radius:3px;width:10px;height:10px}
+  #rec-time{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;color:#E85D4E;min-width:44px;text-align:center}
+  #cam-bubble{position:fixed;right:24px;bottom:62px;width:175px;height:175px;z-index:99998;border-radius:50%;overflow:hidden;border:3px solid #1E1E1E;box-shadow:0 10px 30px rgba(0,0,0,.3);background:#000;cursor:move}
+  #cam-bubble video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #cam-bubble .cam-resize{position:absolute;left:0;top:0;width:24px;height:24px;cursor:nwse-resize;background:linear-gradient(-45deg,transparent 45%,rgba(255,255,255,.6) 45%,rgba(255,255,255,.6) 55%,transparent 55%);border-radius:50% 0 0 0;touch-action:none}
+  #rec-bar [hidden],#cam-bubble[hidden]{display:none!important}
+  /* 录制中且控制台窗口已打开：藏起页内提词器/圆钮/录制条，画面只剩 幻灯片 + 人脸气泡 */
+  body.is-recording #teleprompter,
+  body.is-recording #tp-fab,
+  body.is-recording #rec-bar{display:none!important}
+  @media print{#rec-bar,#cam-bubble{display:none!important}}
+</style>
+
+<div id="rec-bar">
+  <button id="cam-toggle" type="button" title="开关摄像头（人脸气泡）">🎥</button>
+  <button id="rec-toggle" type="button" title="开始 / 停止录制"><span class="dot"></span><span class="rec-label">录制</span></button>
+  <span id="rec-time" hidden>00:00</span>
+</div>
+<div id="cam-bubble" hidden>
+  <video autoplay muted playsinline></video>
+  <div class="cam-resize"></div>
+</div>
+
+<script>
+(function(){
+  var recBar = document.getElementById('rec-bar');
+  var camBtn = document.getElementById('cam-toggle');
+  var recBtn = document.getElementById('rec-toggle');
+  var recLabel = recBtn.querySelector('.rec-label');
+  var recTime = document.getElementById('rec-time');
+  var bubble = document.getElementById('cam-bubble');
+  var camVideo = bubble.querySelector('video');
+
+  var camStream = null, displayStream = null, micStream = null, recorder = null, chunks = [], timer = null, t0 = 0;
+
+  // ── 摄像头气泡开关 ──
+  camBtn.addEventListener('click', async function(){
+    if (camStream) { stopCam(); return; }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true });
+      camVideo.srcObject = camStream;
+      bubble.hidden = false;
+      camBtn.classList.add('on');
+    } catch (e) {
+      alert('打不开摄像头/麦克风：' + e.message + '\n\n如果是用 file:// 直接打开的，浏览器可能禁止摄像头。\n建议在该文件夹运行：python3 -m http.server，然后用 http://localhost:8000 打开本页。');
+    }
+    camBtn.blur();
+  });
+  function stopCam(){
+    if (camStream) camStream.getTracks().forEach(function(t){ t.stop(); });
+    camStream = null; camVideo.srcObject = null; bubble.hidden = true; camBtn.classList.remove('on');
+  }
+
+  // ── 录制开关 ──
+  recBtn.addEventListener('click', function(){
+    if (recorder && recorder.state !== 'inactive') { stopRec(); } else { startRec(); }
+    recBtn.blur();
+  });
+
+  async function startRec(){
+    // 1) 选择画面源——优先“当前标签页”，一点即录
+    try {
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30 }, audio: true, preferCurrentTab: true, selfBrowserSurface: 'include'
+      });
+    } catch (e) {
+      try { displayStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } }); }
+      catch (e2) { return; /* 用户取消 */ }
+    }
+
+    // 2) 确保摄像头已打开（保证画面里有人脸）
+    if (!camStream) {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true });
+        camVideo.srcObject = camStream; bubble.hidden = false; camBtn.classList.add('on');
+      } catch (e) { /* 没摄像头也能录，只是没人脸 */ }
+    }
+
+    // 若“控制台窗口”已打开（提词器已 ⤢ 弹出）：隐藏页内提词器+录制条，改用控制台里的停止按钮
+    if (window.deckTeleprompter && window.deckTeleprompter.isOpen()) {
+      document.body.classList.add('is-recording');
+      window.deckTeleprompter.post({ rec: true });
+      setTimeout(function(){ try { window.deckTeleprompter.post({ rec: true }); } catch (e) {} }, 500);
+    }
+
+    // 录制流：屏幕画面 + 麦克风声音
+    var recStream = new MediaStream();
+    displayStream.getVideoTracks().forEach(function(t){ recStream.addTrack(t); });
+    try {
+      var micSrc = (camStream && camStream.getAudioTracks().length) ? camStream
+                  : (micStream = await navigator.mediaDevices.getUserMedia({ audio: true }));
+      micSrc.getAudioTracks().forEach(function(t){ recStream.addTrack(t); });
+    } catch (e) { /* 没麦克风就只录画面 */ }
+
+    var mime = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
+                 .find(function(m){ return MediaRecorder.isTypeSupported(m); }) || '';
+    recorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+    chunks = [];
+    recorder.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = saveRec;
+    recorder.start();
+
+    // 浏览器底部“停止共享”被点 → 自动结束并下载
+    displayStream.getVideoTracks()[0].addEventListener('ended', function(){
+      if (recorder && recorder.state !== 'inactive') stopRec();
+    });
+
+    recBar.classList.add('recording');
+    recLabel.textContent = '停止';
+    recTime.hidden = false;
+    t0 = Date.now();
+    timer = setInterval(function(){
+      var s = Math.floor((Date.now() - t0) / 1000);
+      recTime.textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+    }, 500);
+  }
+
+  function stopRec(){
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (displayStream) displayStream.getTracks().forEach(function(t){ t.stop(); });
+    if (micStream) { micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+    displayStream = null;
+    clearInterval(timer);
+    document.body.classList.remove('is-recording');                       // 恢复页内控件
+    if (window.deckTeleprompter && window.deckTeleprompter.isOpen()) {
+      try { window.deckTeleprompter.post({ rec: false }); } catch (e) {}  // 控制台“停止”按钮收起
+    }
+    recBar.classList.remove('recording');
+    recLabel.textContent = '录制';
+    recTime.hidden = true; recTime.textContent = '00:00';
+  }
+
+  // 录制中按 Esc 也能停止
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && recorder && recorder.state !== 'inactive') { e.preventDefault(); stopRec(); }
+  });
+  // 控制台窗口里的“■ 停止录制”按钮
+  window.addEventListener('message', function(e){
+    if (e.data && e.data.tp && e.data.action === 'stop' && recorder && recorder.state !== 'inactive') stopRec();
+  });
+
+  function saveRec(){
+    var blob = new Blob(chunks, { type: 'video/webm' });
+    var d = new Date();
+    var stamp = d.getFullYear() + ('0'+(d.getMonth()+1)).slice(-2) + ('0'+d.getDate()).slice(-2)
+              + '-' + ('0'+d.getHours()).slice(-2) + ('0'+d.getMinutes()).slice(-2);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '泛读讲解-' + stamp + '.webm';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ── 气泡拖动 ──
+  var dragging = false, sx, sy, ox, oy;
+  bubble.addEventListener('pointerdown', function(e){
+    if (e.target.classList.contains('cam-resize')) return;
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    var r = bubble.getBoundingClientRect(); ox = r.left; oy = r.top;
+    bubble.style.left = ox+'px'; bubble.style.top = oy+'px'; bubble.style.right = 'auto'; bubble.style.bottom = 'auto';
+    bubble.setPointerCapture(e.pointerId);
+  });
+  bubble.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var nx = Math.max(0, Math.min(window.innerWidth - bubble.offsetWidth, ox + (e.clientX - sx)));
+    var ny = Math.max(0, Math.min(window.innerHeight - bubble.offsetHeight, oy + (e.clientY - sy)));
+    bubble.style.left = nx+'px'; bubble.style.top = ny+'px';
+  });
+  bubble.addEventListener('pointerup', function(){ dragging = false; });
+
+  // ── 气泡缩放（左上角）──
+  var rz = bubble.querySelector('.cam-resize'), rs = false, rd0, rsz;
+  rz.addEventListener('pointerdown', function(e){
+    rs = true; rd0 = e.clientX; rsz = bubble.offsetWidth; rz.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  rz.addEventListener('pointermove', function(e){
+    if (!rs) return;
+    var d = Math.max(110, Math.min(420, rsz - (e.clientX - rd0)));
+    bubble.style.width = d+'px'; bubble.style.height = d+'px';
+  });
+  rz.addEventListener('pointerup', function(){ rs = false; });
+})();
+</script>
+
+<!-- ===================== 「录制台」桥接：仅当本页被 iframe 嵌入时启用 ===================== -->
+<style>
+  /* 嵌入录制台后：只留纯幻灯片，藏掉一切页内控件，画面干净给 Camtasia 录 */
+  body.embedded #rec-bar, body.embedded #cam-bubble,
+  body.embedded .nav-dots, body.embedded .slide-counter,
+  body.embedded .nav-hint, body.embedded #tp-fab,
+  body.embedded #teleprompter { display:none !important; }
+</style>
+<script>
+(function(){
+  if (window.parent === window) return;                 // 未被嵌入 → 不改变任何行为
+  document.body.classList.add('embedded');
+  var slides = document.querySelectorAll('.slide[data-slide]');
+  function active(){ var a = document.querySelector('.slide.active[data-slide]'); return a ? parseInt(a.dataset.slide,10) : 1; }
+  function postState(){ try { parent.postMessage({ deckSlide: active(), total: slides.length }, '*'); } catch(e){} }
+  function postData(){
+    var d = [];
+    try { d = JSON.parse(document.getElementById('teleprompter-script').textContent); } catch(e){}
+    try { parent.postMessage({ deckData: d, total: slides.length }, '*'); } catch(e){}
+  }
+  var cur = active();
+  var obs = new MutationObserver(function(){ var n = active(); if (n !== cur){ cur = n; postState(); } });
+  slides.forEach(function(s){ obs.observe(s, { attributes:true, attributeFilter:['class'] }); });
+  // 录制台首次握手 → 回送讲稿与当前页（翻页由既有 {tp:true,action} 监听器处理）
+  window.addEventListener('message', function(e){ if (e.data && e.data.fromConsole === 'hello'){ postData(); postState(); } });
+  postData(); postState();
+})();
+</script>
+
+</body>
+</html>
